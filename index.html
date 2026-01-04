@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Gym Pal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+:root {
+  --bg: #0e0e0e;
+  --card: #1a1a1a;
+  --accent: #ff4d00;
+  --text: #ffffff;
+  --muted: #9a9a9a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding: 16px;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+header p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+input, button {
+  width: 100%;
+  padding: 14px;
+  margin-top: 10px;
+  border-radius: 10px;
+  border: none;
+  font-size: 16px;
+}
+
+input {
+  background: #111;
+  color: var(--text);
+}
+
+button {
+  background: var(--accent);
+  color: white;
+  font-weight: 600;
+}
+
+.card {
+  background: var(--card);
+  padding: 14px;
+  border-radius: 14px;
+  margin-top: 16px;
+}
+
+.exercise-title {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.set-pill {
+  display: inline-block;
+  background: #111;
+  padding: 6px 10px;
+  border-radius: 999px;
+  margin: 4px 4px 0 0;
+  font-size: 14px;
+}
+
+.total {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🏋️ Gym Pal</h1>
+  <p>Your personal workout tracker</p>
+</header>
+
+<input id="workoutName" placeholder="Workout name (Push Day)">
+<button onclick="startWorkout()">Start Workout</button>
+
+<div id="app"></div>
+
+<script>
+let workout = {
+  name: "",
+  exercises: []
+};
+
+function startWorkout() {
+  const name = workoutName.value.trim();
+  if (!name) return alert("Enter workout name");
+
+  workout.name = name;
+  save();
+
+  app.innerHTML = `
+    <h2>${name}</h2>
+    <input id="exerciseName" placeholder="Exercise name">
+    <input id="reps" type="number" placeholder="Reps">
+    <button onclick="addSet()">Add Set</button>
+    <div id="list"></div>
+  `;
+  render();
+}
+
+function addSet() {
+  const exName = exerciseName.value.trim();
+  const repsVal = Number(reps.value);
+  if (!exName || !repsVal) return;
+
+  let ex = workout.exercises.find(e => e.name === exName);
+  if (!ex) {
+    ex = { name: exName, sets: [] };
+    workout.exercises.push(ex);
+  }
+
+  ex.sets.push(repsVal);
+  reps.value = "";
+  save();
+  render();
+}
+
+function render() {
+  const list = document.getElementById("list");
+  if (!list) return;
+  list.innerHTML = "";
+
+  workout.exercises.forEach(ex => {
+    const total = ex.sets.reduce((a, b) => a + b, 0);
+    list.innerHTML += `
+      <div class="card">
+        <div class="exercise-title">${ex.name}</div>
+        ${ex.sets.map((r, i) =>
+          `<span class="set-pill">Set ${i + 1}: ${r}</span>`
+        ).join("")}
+        <div class="total">Total reps: ${total}</div>
+      </div>
+    `;
+  });
+}
+
+function save() {
+  localStorage.setItem("gympal_v2", JSON.stringify(workout));
+}
+
+window.onload = () => {
+  const data = localStorage.getItem("gympal_v2");
+  if (data) {
+    workout = JSON.parse(data);
+    if (workout.name) {
+      workoutName.value = workout.name;
+      startWorkout();
+    }
+  }
+};
+</script>
+
+</body>
+</html>
