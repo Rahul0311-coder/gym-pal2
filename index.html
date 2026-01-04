@@ -14,9 +14,7 @@
   --muted: #9a9a9a;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
@@ -29,17 +27,6 @@ body {
 header {
   text-align: center;
   margin-bottom: 20px;
-}
-
-header h1 {
-  margin: 0;
-  font-size: 28px;
-}
-
-header p {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 14px;
 }
 
 input, button {
@@ -83,10 +70,11 @@ button {
   font-size: 14px;
 }
 
-.total {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 14px;
+.timer {
+  margin-top: 12px;
+  font-size: 20px;
+  text-align: center;
+  color: var(--accent);
 }
 </style>
 </head>
@@ -104,32 +92,39 @@ button {
 <div id="app"></div>
 
 <script>
-let workout = {
-  name: "",
-  exercises: []
-};
+let workout = { name: "", exercises: [] };
+let restInterval;
+let restTime = 60;
 
 function startWorkout() {
-  const name = workoutName.value.trim();
+  const name = document.getElementById("workoutName").value.trim();
   if (!name) return alert("Enter workout name");
 
   workout.name = name;
   save();
 
-  app.innerHTML = `
+  document.getElementById("app").innerHTML = `
     <h2>${name}</h2>
+
     <input id="exerciseName" placeholder="Exercise name">
+    <input id="weight" type="number" placeholder="Weight (kg)">
     <input id="reps" type="number" placeholder="Reps">
+
     <button onclick="addSet()">Add Set</button>
+
+    <div class="timer" id="timer"></div>
     <div id="list"></div>
   `;
+
   render();
 }
 
 function addSet() {
-  const exName = exerciseName.value.trim();
-  const repsVal = Number(reps.value);
-  if (!exName || !repsVal) return;
+  const exName = document.getElementById("exerciseName").value.trim();
+  const reps = Number(document.getElementById("reps").value);
+  const weight = Number(document.getElementById("weight").value);
+
+  if (!exName || !reps || !weight) return;
 
   let ex = workout.exercises.find(e => e.name === exName);
   if (!ex) {
@@ -137,41 +132,59 @@ function addSet() {
     workout.exercises.push(ex);
   }
 
-  ex.sets.push(repsVal);
-  reps.value = "";
+  ex.sets.push({ reps, weight });
+  document.getElementById("reps").value = "";
   save();
   render();
+  startRestTimer();
 }
 
 function render() {
   const list = document.getElementById("list");
-  if (!list) return;
   list.innerHTML = "";
 
   workout.exercises.forEach(ex => {
-    const total = ex.sets.reduce((a, b) => a + b, 0);
     list.innerHTML += `
       <div class="card">
         <div class="exercise-title">${ex.name}</div>
-        ${ex.sets.map((r, i) =>
-          `<span class="set-pill">Set ${i + 1}: ${r}</span>`
+        ${ex.sets.map((s, i) =>
+          `<span class="set-pill">
+            Set ${i + 1}: ${s.reps} reps @ ${s.weight}kg
+          </span>`
         ).join("")}
-        <div class="total">Total reps: ${total}</div>
       </div>
     `;
   });
 }
 
+function startRestTimer() {
+  clearInterval(restInterval);
+  let timeLeft = restTime;
+  const timerEl = document.getElementById("timer");
+
+  timerEl.textContent = `Rest: ${timeLeft}s`;
+
+  restInterval = setInterval(() => {
+    timeLeft--;
+    timerEl.textContent = `Rest: ${timeLeft}s`;
+
+    if (timeLeft <= 0) {
+      clearInterval(restInterval);
+      timerEl.textContent = "Rest over 💪";
+    }
+  }, 1000);
+}
+
 function save() {
-  localStorage.setItem("gympal_v2", JSON.stringify(workout));
+  localStorage.setItem("gympal_v3", JSON.stringify(workout));
 }
 
 window.onload = () => {
-  const data = localStorage.getItem("gympal_v2");
+  const data = localStorage.getItem("gympal_v3");
   if (data) {
     workout = JSON.parse(data);
     if (workout.name) {
-      workoutName.value = workout.name;
+      document.getElementById("workoutName").value = workout.name;
       startWorkout();
     }
   }
